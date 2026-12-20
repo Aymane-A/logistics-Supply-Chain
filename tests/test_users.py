@@ -1,4 +1,6 @@
 from models.users import Admin, Employee, Permission, Role
+from models.users import User
+from services.user_service import UserService
 
 
 def test_user_role_permission_flow() -> None:
@@ -25,3 +27,30 @@ def test_user_type_is_polymorphic() -> None:
     ]
 
     assert [user.user_type for user in users] == ["Administrateur", "Employé"]
+
+
+def test_user_service():
+
+    service = UserService()
+
+    user = User(
+        "Ali",
+        "Amrani",
+        "ali@test.com",
+        "123456"
+    )
+
+    service.add_user(user)
+
+    assert service.get_user("ali@test.com") == user
+    assert len(service.get_all_users()) == 1
+
+    service.deactivate_user("ali@test.com")
+    assert user.is_active is False
+
+    assert len(service.get_active_users()) == 0
+
+    service.activate_user("ali@test.com")
+    assert user.is_active is True
+
+    assert len(service.get_active_users()) == 1

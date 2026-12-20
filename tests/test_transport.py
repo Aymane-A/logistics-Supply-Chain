@@ -8,6 +8,8 @@ from models.delivery import (
 )
 from services.shipment_service import ShipmentService
 
+from services.transport_service import TransportService
+
 
 def create_shipment():
 
@@ -141,3 +143,32 @@ def test_shipment_service_errors():
         assert False
     except ValueError:
         assert True
+
+def test_transport_service():
+
+    service = TransportService()
+
+    company = TransportCompany(
+        "Transport Maroc",
+        "0600000000",
+        "transport@test.com",
+        "Tetouan"
+    )
+
+    vehicle = Vehicle("12345-A-1", "Truck", 1000)
+    driver = Driver("Ali", "Amrani", "0600000000", "LIC123")
+    route = Route("Tetouan", "Tangier", 60)
+
+    service.add_company(company)
+    service.add_vehicle(vehicle)
+    service.add_driver(driver)
+    service.add_route(route)
+
+    assert len(service.companies) == 1
+    assert len(service.get_all_vehicles()) == 1
+    assert len(service.get_all_drivers()) == 1
+    assert len(service.get_all_routes()) == 1
+
+    vehicle.mark_unavailable()
+
+    assert len(service.get_available_vehicles()) == 0

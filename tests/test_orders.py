@@ -111,7 +111,38 @@ def test_order_status_transitions():
     print("All order status transition tests passed!")
 
 
+def test_order_service_methods():
+
+    customer = Customer(
+        10, "Sara", "Amrani",
+        "sara@example.com", "0611111111"
+    )
+
+    order = SalesOrder(10, "SO-010", customer)
+    service = OrderService()
+
+    service.create_order(order)
+
+    # Add order line
+    line = SalesOrderLine(10, 2, Decimal("50"))
+    service.add_order_line(10, line)
+
+    assert order.total_amount == Decimal("100")
+
+    # Get customer orders
+    customer_orders = service.get_customer_orders(10)
+    assert len(customer_orders) == 1
+
+    # Get orders by status
+    draft_orders = service.get_orders_by_status(OrderStatus.DRAFT)
+    assert len(draft_orders) == 1
+
+    # Remove order line
+    assert service.remove_order_line(10, 10) is True
+    assert order.total_amount == Decimal("0")
+
 if __name__ == "__main__":
     test_orders()
     test_order_errors()
     test_order_status_transitions
+    test_order_service_methods
