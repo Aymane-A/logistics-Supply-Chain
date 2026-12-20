@@ -1,19 +1,160 @@
+
+import json
+from pathlib import Path
+from datetime import datetime
 from typing import Dict, List, Optional
+
 from models.inventory import (
     Inventory,
     StockMovement,
     StockReservation,
     MovementType,
+    ReservationStatus,
 )
 
+
 class InventoryService:
-    def __init__(self):
+    def __init__(self, data_file=None):
         self.inventories: Dict[int, Inventory] = {}
         self.movements: List[StockMovement] = []
         self.reservations: Dict[int, StockReservation] = {}
 
         self._next_movement_id = 1
         self._next_reservation_id = 1
+
+        self.data_file = Path(data_file) if data_file else None
+
+        if self.data_file:
+            self.data_file.parent.mkdir(parents=True, exist_ok=True)
+            self.load_data()
+
+    # JSON PERSISTENCE
+    def _save_data(self) -> None:
+        if self.data_file is None:
+            return
+
+        data = {
+            "inventories": [
+                {
+                    "id": item.id,
+                    "product_id": item.product_id,
+                    "storage_location_id": item.storage_location_id,
+                    "quantity": item.quantity,
+                    "reserved_quantity": item.reserved_quantity,
+                    "minimum_quantity": item.minimum_quantity,
+                    "last_updated": item.last_updated.isoformat(),
+                }
+                for item in self.inventories.values()
+            ],
+            "movements": [
+                {
+                    "id": item.id,
+                    "product_id": item.product_id,
+                    "movement_type": item.movement_type.value,
+                    "quantity": item.quantity,
+                    "movement_date": item.movement_date.isoformat(),
+                    "description": item.description,
+                    "source_location_id": item.source_location_id,
+                    "destination_location_id": item.destination_location_id,
+                    "purchase_order_line_id": item.purchase_order_line_id,
+                }
+                for item in self.movements
+            ],
+            "reservations": [
+                {
+                    "id": item.id,
+                    "inventory_id": item.inventory_id,
+                    "sales_order_id": item.sales_order_id,
+                    "quantity": item.quantity,
+                    "reservation_date": item.reservation_date.isoformat(),
+                    "expiration_date": (
+                        item.expiration_date.isoformat()
+                        if item.expiration_date else None
+                    ),
+                    "status": item.status.value,
+                }
+                for item in self.reservations.values()
+            ],
+            "next_movement_id": self._next_movement_id,
+            "next_reservation_id": self._next_reservation_id,
+        }
+
+        temp_file = self.data_file.with_suffix(".tmp")
+
+        temp_file.write_text(
+            json.dumps(data, indent=4),
+            encoding="utf-8",
+        )
+
+        temp_file.replace(self.data_file)
+
+    def load_data(self) -> None:
+        if self.data_file is None or not self.data_file.exists():
+            return
+
+        data = json.loads(
+            self.data_file.read_text(encoding="utf-8")
+        )
+
+        for item in data.get("inventories", []):
+            inventory = Inventory(
+                id=item["id"],
+                product_id=item["product_id"],
+                storage_location_id=item["storage_location_id"],
+                quantity=item["quantity"],
+                reserved_quantity=item["reserved_quantity"],
+                minimum_quantity=item["minimum_quantity"],
+                last_updated=datetime.fromisoformat(
+                    item["last_updated"]
+                ),
+            )
+
+            self.inventories[inventory.id] = inventory
+
+        for item in data.get("movements", []):
+            movement = StockMovement(
+                id=item["id"],
+                product_id=item["product_id"],
+                movement_type=MovementType(item["movement_type"]),
+                quantity=item["quantity"],
+                movement_date=datetime.fromisoformat(
+                    item["movement_date"]
+                ),
+                description=item["description"],
+                source_location_id=item["source_location_id"],
+                destination_location_id=item["destination_location_id"],
+                purchase_order_line_id=item["purchase_order_line_id"],
+            )
+
+            self.movements.append(movement)
+
+        for item in data.get("reservations", []):
+            reservation = StockReservation(
+                id=item["id"],
+                inventory_id=item["inventory_id"],
+                sales_order_id=item["sales_order_id"],
+                quantity=item["quantity"],
+                reservation_date=datetime.fromisoformat(
+                    item["reservation_date"]
+                ),
+                expiration_date=(
+                    datetime.fromisoformat(item["expiration_date"])
+                    if item["expiration_date"] else None
+                ),
+                status=ReservationStatus(item["status"]),
+            )
+
+            self.reservations[reservation.id] = reservation
+
+        self._next_movement_id = data.get(
+            "next_movement_id",
+            max((m.id for m in self.movements), default=0) + 1,
+        )
+
+        self._next_reservation_id = data.get(
+            "next_reservation_id",
+            max(self.reservations, default=0) + 1,
+        )
 
     # INVENTORY MANAGEMENT
     def add_inventory(self, inventory: Inventory) -> None:
@@ -33,6 +174,7 @@ class InventoryService:
             raise ValueError("Le stock minimum est invalide.")
 
         self.inventories[inventory.id] = inventory
+        self._save_data()
 
     def get_inventory(self, inventory_id: int) -> Inventory:
         inventory = self.inventories.get(inventory_id)
@@ -47,18 +189,18 @@ class InventoryService:
 
     def get_product_inventory(self, product_id: int) -> List[Inventory]:
         return [
-            inventory
-            for inventory in self.inventories.values()
-            if inventory.product_id == product_id
+            item
+            for item in self.inventories.values()
+            if item.product_id == product_id
         ]
 
     def get_location_inventory(
         self, storage_location_id: int
     ) -> List[Inventory]:
         return [
-            inventory
-            for inventory in self.inventories.values()
-            if inventory.storage_location_id == storage_location_id
+            item
+            for item in self.inventories.values()
+            if item.storage_location_id == storage_location_id
         ]
 
     # STOCK MOVEMENTS
@@ -104,6 +246,7 @@ class InventoryService:
 
         movement.execute(destination_inventory=inventory)
         self.movements.append(movement)
+        self._save_data()
 
         return movement
 
@@ -126,6 +269,7 @@ class InventoryService:
 
         movement.execute(source_inventory=inventory)
         self.movements.append(movement)
+        self._save_data()
 
         return movement
 
@@ -161,6 +305,8 @@ class InventoryService:
         )
 
         self.movements.append(movement)
+        self._save_data()
+
         return movement
 
     def get_movements(self) -> List[StockMovement]:
@@ -191,6 +337,7 @@ class InventoryService:
 
         self.reservations[reservation.id] = reservation
         self._next_reservation_id += 1
+        self._save_data()
 
         return reservation
 
@@ -199,6 +346,8 @@ class InventoryService:
         inventory = self.get_inventory(reservation.inventory_id)
 
         reservation.confirm(inventory)
+        self._save_data()
+
         return reservation
 
     def cancel_reservation(self, reservation_id: int) -> StockReservation:
@@ -206,6 +355,8 @@ class InventoryService:
         inventory = self.get_inventory(reservation.inventory_id)
 
         reservation.cancel(inventory)
+        self._save_data()
+
         return reservation
 
     def release_reservation(self, reservation_id: int) -> StockReservation:
@@ -213,6 +364,8 @@ class InventoryService:
         inventory = self.get_inventory(reservation.inventory_id)
 
         reservation.release(inventory)
+        self._save_data()
+
         return reservation
 
     def get_reservation(self, reservation_id: int) -> StockReservation:
@@ -229,7 +382,7 @@ class InventoryService:
     # STOCK ALERTS
     def get_low_stock(self) -> List[Inventory]:
         return [
-            inventory
-            for inventory in self.inventories.values()
-            if inventory.is_below_minimum()
+            item
+            for item in self.inventories.values()
+            if item.is_below_minimum()
         ]

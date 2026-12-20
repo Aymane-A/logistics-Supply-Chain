@@ -1,0 +1,212 @@
+
+{% extends "base.html" %}
+
+{% block title %}Dashboard | LogiFlow{% endblock %}
+{% block page_heading %}Dashboard Overview{% endblock %}
+
+{% block content %}
+
+<div class="page-intro">
+    <h1>Welcome to LogiFlow</h1>
+    <p>Overview of your logistics and supply chain activities.</p>
+    <p><strong>Note:</strong> Orders, deliveries, low stock and charts use illustrative demo data.</p>
+</div>
+
+<!-- Statistics -->
+<div class="stats-grid">
+
+    <div class="stat-card">
+        <h3>Products</h3>
+        <h2>{{ products_count }}</h2>
+        <small>Real application data</small>
+    </div>
+
+    <div class="stat-card">
+        <h3>Suppliers</h3>
+        <h2>{{ suppliers_count }}</h2>
+        <small>Real application data</small>
+    </div>
+
+    <div class="stat-card">
+        <h3>Users</h3>
+        <h2>{{ users_count }}</h2>
+        <small>Real application data</small>
+    </div>
+
+    <div class="stat-card">
+        <h3>Active Orders</h3>
+        <h2>{{ demo_stats.active_orders }}</h2>
+        <small>Demo data</small>
+    </div>
+
+    <div class="stat-card">
+        <h3>Deliveries</h3>
+        <h2>{{ demo_stats.deliveries }}</h2>
+        <small>Demo data</small>
+    </div>
+
+    <div class="stat-card">
+        <h3>Low Stock</h3>
+        <h2>{{ demo_stats.low_stock }}</h2>
+        <small>Demo data</small>
+    </div>
+
+</div>
+
+<!-- Charts -->
+<div class="charts-grid">
+
+    <div class="section-card">
+        <h2>Monthly Orders</h2>
+        <canvas id="ordersChart"></canvas>
+    </div>
+
+    <div class="section-card">
+        <h2>Inventory by Category</h2>
+        <canvas id="inventoryChart"></canvas>
+    </div>
+
+</div>
+
+<!-- Recent Orders -->
+<div class="section-card">
+
+    <div class="table-heading">
+        <h2>Recent Orders</h2>
+        <span>Demo data</span>
+    </div>
+
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Order ID</th>
+                    <th>Customer</th>
+                    <th>Status</th>
+                    <th>Amount (MAD)</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for order in recent_orders %}
+                <tr>
+                    <td>{{ order.id }}</td>
+                    <td>{{ order.customer }}</td>
+                    <td>
+                        {% if order.status == "Delivered" %}
+                            <span class="badge-active">Delivered</span>
+                        {% elif order.status == "Processing" %}
+                            <span class="badge-pending">Processing</span>
+                        {% else %}
+                            <span class="badge-inactive">Pending</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ "{:,.2f}".format(order.amount) }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="4" class="empty-state">
+                        No recent orders available.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+<!-- Dashboard data -->
+<script id="dashboard-data" type="application/json">
+{
+    "monthly": {
+        "labels": {{ monthly_orders['labels'] | tojson }},
+        "values": {{ monthly_orders['values'] | tojson }}
+    },
+    "inventory": {
+        "labels": {{ inventory_categories['labels'] | tojson }},
+        "values": {{ inventory_categories['values'] | tojson }}
+    }
+}
+</script>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const dataElement = document.getElementById("dashboard-data");
+
+    if (!dataElement || typeof Chart === "undefined") {
+        console.error("Dashboard data or Chart.js is unavailable.");
+        return;
+    }
+
+    const dashboardData = JSON.parse(dataElement.textContent);
+
+    // Monthly Orders Chart
+    const ordersCanvas = document.getElementById("ordersChart");
+
+    if (ordersCanvas) {
+        new Chart(ordersCanvas, {
+            type: "bar",
+            data: {
+                labels: dashboardData.monthly.labels,
+                datasets: [{
+                    label: "Orders",
+                    data: dashboardData.monthly.values,
+                    backgroundColor: "#22d3ee",
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+    }
+
+    // Inventory Chart
+    const inventoryCanvas = document.getElementById("inventoryChart");
+
+    if (inventoryCanvas) {
+        new Chart(inventoryCanvas, {
+            type: "doughnut",
+            data: {
+                labels: dashboardData.inventory.labels,
+                datasets: [{
+                    data: dashboardData.inventory.values,
+                    backgroundColor: [
+                        "#22d3ee",
+                        "#818cf8",
+                        "#34d399",
+                        "#fbbf24"
+                    ],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        position: "bottom"
+                    }
+                }
+            }
+        });
+    }
+
+});
+</script>
+
+{% endblock %}

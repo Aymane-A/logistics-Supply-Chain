@@ -1,0 +1,119 @@
+
+{% extends "base.html" %}
+
+{% block title %}Inventory | LogiFlow{% endblock %}
+{% block page_heading %}Inventory Management{% endblock %}
+
+{% block content %}
+
+<div class="page-intro">
+    <div>
+        <h2>Inventory</h2>
+        <p>Monitor stock levels and available quantities.</p>
+    </div>
+</div>
+
+{% if message %}
+<div class="alert success">{{ message }}</div>
+{% endif %}
+
+{% if error %}
+<div class="alert error">{{ error }}</div>
+{% endif %}
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <h3>Total Inventory Records</h3>
+        <strong>{{ inventories|length }}</strong>
+    </div>
+
+    <div class="stat-card">
+        <h3>Total Stock</h3>
+        <strong>{{ total_stock }}</strong>
+    </div>
+
+    <div class="stat-card">
+        <h3>Low Stock Items</h3>
+        <strong>{{ low_stock|length }}</strong>
+    </div>
+</div>
+
+<div class="section-card">
+    <h3>Add Inventory</h3>
+
+    <form method="POST" class="form-grid">
+        <div class="form-group">
+            <label>Product ID</label>
+            <input type="number" name="product_id" min="1" required>
+        </div>
+
+        <div class="form-group">
+            <label>Storage Location ID</label>
+            <input type="number" name="location_id" min="1" required>
+        </div>
+
+        <div class="form-group">
+            <label>Quantity</label>
+            <input type="number" name="quantity" min="0" required>
+        </div>
+
+        <div class="form-group">
+            <label>Minimum Quantity</label>
+            <input type="number" name="minimum_quantity" min="0" required>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn-primary">
+                Add Inventory
+            </button>
+        </div>
+    </form>
+</div>
+
+<div class="section-card">
+    <h3>Inventory Records</h3>
+
+    {% if inventories %}
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Product ID</th>
+                    <th>Location ID</th>
+                    <th>Quantity</th>
+                    <th>Reserved</th>
+                    <th>Available</th>
+                    <th>Minimum</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for item in inventories %}
+                <tr>
+                    <td>{{ item.id }}</td>
+                    <td>{{ item.product_id }}</td>
+                    <td>{{ item.storage_location_id }}</td>
+                    <td>{{ item.quantity }}</td>
+                    <td>{{ item.reserved_quantity }}</td>
+                    <td>{{ item.get_available_quantity() }}</td>
+                    <td>{{ item.minimum_quantity }}</td>
+                    <td>
+                        {% if item.is_below_minimum() %}
+                            <span class="badge">Low Stock</span>
+                        {% else %}
+                            <span class="badge">Normal</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p>No inventory records found.</p>
+    {% endif %}
+</div>
+
+{% endblock %}

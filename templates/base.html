@@ -1,0 +1,62 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Logistics Management{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+    <div class="layout">
+
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="brand-icon">L</div>
+                <div>
+                    <h2>LogiFlow</h2>
+                    <span>Management System</span>
+                </div>
+            </div>
+
+            <p class="nav-label">MAIN MENU</p>
+
+            <nav>
+                <a href="{{ url_for('dashboard') }}">Dashboard</a>
+                <a href="{{ url_for('products_page') }}">Products</a>
+                <a href="{{ url_for('suppliers_page') }}">Suppliers</a>
+                <a href="{{ url_for('users_page') }}">Users</a>
+                <a href="{{ url_for('orders_page') }}">Orders</a>
+                <a href="{{ url_for('customers_page') }}">Customers</a>
+                <a href="{{ url_for('inventory_page') }}">Inventory</a>
+                <a href="{{ url_for('movements_page') }}">Stock Movements</a>
+            </nav>
+
+            <div class="sidebar-footer">
+                Logistics & Supply Chain
+                <span>Python + Flask</span>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="topbar">
+                <div>
+                    <h3>{% block page_heading %}Dashboard{% endblock %}</h3>
+                    <p>Logistics & Supply Chain Management</p>
+                </div>
+                <div class="status">
+                    <span class="status-dot"></span>
+                    System Online
+                </div>
+            </header>
+
+            <section class="content">
+                {% block content %}{% endblock %}
+            </section>
+        </main>
+
+    </div>
+
+</body>
+</html>
