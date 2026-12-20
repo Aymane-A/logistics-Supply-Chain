@@ -109,3 +109,25 @@ def test_add_duplicate_supplier():
     assert first_response.status_code == 201
     assert second_response.status_code == 400
     assert second_response.json["error"] == "Supplier already exists"
+
+
+def test_add_product_missing_field():
+    client = app.test_client()
+
+    response = client.post("/api/products", json={
+        "name": "Test Laptop",
+        "price": 5000,
+        "category": "Electronics"
+    })
+
+    assert response.status_code == 400
+    assert response.json["error"] == "Missing field: sku"
+
+
+def test_add_product_without_json():
+    client = app.test_client()
+
+    response = client.post("/api/products")
+
+    assert response.status_code == 400
+    assert response.json["error"] == "JSON data is required"

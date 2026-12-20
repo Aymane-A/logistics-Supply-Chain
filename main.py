@@ -87,28 +87,42 @@ def get_products():
 
 
 # Add a new product
+
 @app.route("/api/products", methods=["POST"])
 def add_product():
 
-    data = request.get_json()
+    data = request.get_json(silent=True)
 
-    category = Category(data["category"])
+    if not data:
+        return jsonify({"error": "JSON data is required"}), 400
 
-    product = Product(
-        sku=data["sku"],
-        name=data["name"],
-        price=data["price"],
-        category=category
-    )
+    required_fields = ["sku", "name", "price", "category"]
+
+    for field in required_fields:
+        if field not in data:
+            return jsonify({
+                "error": f"Missing field: {field}"
+            }), 400
 
     try:
+        category = Category(data["category"])
+
+        product = Product(
+            sku=data["sku"],
+            name=data["name"],
+            price=data["price"],
+            category=category
+        )
+
         product_service.add_product(product)
+
         return jsonify({
             "message": "Product added successfully"
         }), 201
 
-    except ValueError as error:
+    except (ValueError, TypeError) as error:
         return jsonify({"error": str(error)}), 400
+
 
 
 # Get all users
