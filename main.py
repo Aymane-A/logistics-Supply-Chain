@@ -147,24 +147,32 @@ def get_users():
 # Add a new user
 @app.route("/api/users", methods=["POST"])
 def add_user():
+    data = request.get_json(silent=True)
 
-    data = request.get_json()
+    if not isinstance(data, dict):
+        return jsonify({"error": "JSON data is required"}), 400
 
-    user = User(
-        first_name=data["first_name"],
-        last_name=data["last_name"],
-        email=data["email"].lower(),
-        password=data["password"]
-    )
+    required_fields = ["first_name", "last_name", "email", "password"]
+
+    for field in required_fields:
+        if field not in data:
+            return jsonify({"error": f"Missing field: {field}"}), 400
 
     try:
+        user = User(
+            first_name=data["first_name"],
+            last_name=data["last_name"],
+            email=data["email"],
+            password=data["password"]
+        )
+
         user_service.add_user(user)
 
         return jsonify({
             "message": "User added successfully"
         }), 201
 
-    except ValueError as error:
+    except (ValueError, TypeError, AttributeError) as error:
         return jsonify({"error": str(error)}), 400
 
 
@@ -191,24 +199,29 @@ def get_suppliers():
 # Add a supplier
 @app.route("/api/suppliers", methods=["POST"])
 def add_supplier():
+    data = request.get_json(silent=True)
 
-    data = request.get_json()
+    if not isinstance(data, dict):
+        return jsonify({"error": "JSON data is required"}), 400
 
-    supplier = Supplier(
-        name=data["name"],
-        email=data.get("email", ""),
-        phone=data.get("phone", ""),
-        address=data.get("address", "")
-    )
+    if "name" not in data:
+        return jsonify({"error": "Missing field: name"}), 400
 
     try:
+        supplier = Supplier(
+            name=data["name"],
+            email=data.get("email", ""),
+            phone=data.get("phone", ""),
+            address=data.get("address", "")
+        )
+
         supplier_service.add_supplier(supplier)
 
         return jsonify({
             "message": "Supplier added successfully"
         }), 201
 
-    except ValueError as error:
+    except (ValueError, TypeError, AttributeError) as error:
         return jsonify({"error": str(error)}), 400
 
 # Get all vehicles

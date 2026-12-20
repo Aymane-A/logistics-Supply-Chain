@@ -131,3 +131,44 @@ def test_add_product_without_json():
 
     assert response.status_code == 400
     assert response.json["error"] == "JSON data is required"
+
+def test_add_user_missing_field():
+    client = app.test_client()
+
+    response = client.post("/api/users", json={
+        "first_name": "Test",
+        "last_name": "User",
+        "email": "missing_user@example.com"
+    })
+
+    assert response.status_code == 400
+    assert response.json["error"] == "Missing field: password"
+
+
+def test_add_user_without_json():
+    client = app.test_client()
+
+    response = client.post("/api/users")
+
+    assert response.status_code == 400
+    assert response.json["error"] == "JSON data is required"
+
+
+def test_add_supplier_missing_name():
+    client = app.test_client()
+
+    response = client.post("/api/suppliers", json={
+        "email": "missing_supplier@example.com"
+    })
+
+    assert response.status_code == 400
+    assert response.json["error"] == "Missing field: name"
+
+
+def test_add_supplier_without_json():
+    client = app.test_client()
+
+    response = client.post("/api/suppliers")
+
+    assert response.status_code == 400
+    assert response.json["error"] == "JSON data is required"

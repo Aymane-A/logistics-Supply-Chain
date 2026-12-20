@@ -111,7 +111,7 @@ Logistics-Supply-Chain/
 ├── main.py
 ├── requirements.txt
 ├── .gitignore
-└── README.md
+└── README.MD
 ```
 
 ## 5. Main OOP Concepts
@@ -219,7 +219,7 @@ Run API tests only:
 python -m pytest tests/test_api.py -v
 ```
 
-**Current test status:** 78 tests passed.
+**Current test status:** 84 tests passed.
 
 ## 10. Database
 
@@ -247,7 +247,7 @@ The project is divided into four modules:
 - Unit tests: implemented.
 - Flask application: implemented.
 - Basic REST API endpoints: implemented.
-- Automated tests: 78 passing.
+- Automated tests: 84 passing.
 
 ## 13. Future Improvements
 
