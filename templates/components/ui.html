@@ -1,0 +1,18 @@
+{% macro kpi_card(label, value, delta=None, delta_type="neutral", variant="default") %}
+<article class="kpi-card {% if variant == 'alert' %}is-alert{% endif %}">
+  <span class="kpi-label">{{ label }}</span>
+  <div class="kpi-value">{{ value }}</div>
+  {% if delta %}
+    <div class="kpi-delta {% if delta_type == 'positive' %}is-positive{% elif delta_type == 'negative' %}is-negative{% endif %}">
+      {{ delta }}
+    </div>
+  {% endif %}
+</article>
+{% endmacro %}
+
+{% macro status_badge(label, variant="neutral") %}
+<span class="badge badge-{{ variant }}">
+  <span class="badge-dot" aria-hidden="true"></span>
+  {{ label }}
+</span>
+{% endmacro %}

@@ -1,0 +1,665 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import status_badge, kpi_card %}
+{% set titles = {
+  'products': ('Products', 'Manage the catalog used by inventory and procurement.'),
+  'warehouses': ('Warehouses & Locations', 'Maintain physical hubs and the storage locations inside them.'),
+  'inventory': ('Inventory', 'Track physical, reserved, and available stock by location.'),
+  'suppliers': ('Suppliers', 'Maintain procurement partners and contact details.'),
+  'purchase_orders': ('Purchase Orders', 'Create, approve, and receive supplier replenishment.'),
+  'customers': ('Customers', 'Maintain customers available for sales orders.'),
+  'sales_orders': ('Sales Orders', 'Create and confirm customer orders.'),
+  'shipments': ('Shipments & Delivery', 'Track deliveries linked to sales orders and transport.'),
+  'finance': ('Finance & Invoices', 'Create, issue, and settle customer invoices.'),
+  'reports': ('Reports', 'Operational summaries from the current in-memory store.'),
+  'notifications': ('Notifications', 'Operational events recorded during this runtime.'),
+  'settings': ('Settings', 'Interface preferences and runtime application information.')
+} %}
+{% set module_icons = {
+  'products': 'products', 'warehouses': 'warehouses', 'inventory': 'inventory',
+  'suppliers': 'suppliers', 'purchase_orders': 'purchase-orders', 'customers': 'customers',
+  'sales_orders': 'sales-orders', 'shipments': 'shipments', 'finance': 'finance',
+  'reports': 'reports', 'notifications': 'notifications', 'settings': 'settings'
+} %}
+{% block title %}{{ titles[page_key][0] }}{% endblock %}
+{% block breadcrumbs %}<span class="breadcrumbs-current">{{ titles[page_key][0] }}</span>{% endblock %}
+
+{% block content %}
+<div class="section-stack module-page module-{{ page_key }}" data-module="{{ page_key }}">
+  <header class="module-intro">
+    <div class="module-title-lockup">
+      <img class="module-logo" src="{{ url_for('static', filename='assets/icons/' ~ module_icons[page_key] ~ '.svg') }}" alt="">
+      <div>
+        <div class="module-eyebrow">
+          <span>{{ current_date }}</span>
+          <span class="module-runtime">In-memory workspace</span>
+        </div>
+        <h1 class="page-title">{{ titles[page_key][0] }}</h1>
+        <p class="page-subtitle">{{ titles[page_key][1] }}</p>
+      </div>
+    </div>
+    <div class="module-context">
+      <span class="context-line" aria-hidden="true"></span>
+      <span>Operational workspace</span>
+    </div>
+  </header>
+
+  {% if message %}<div class="module-notice module-notice-success" role="status" aria-live="polite">{{ message }}</div>{% endif %}
+  {% if error %}<div class="module-notice module-notice-error" role="alert">{{ error }}</div>{% endif %}
+
+  <section class="module-orbit orbit-{{ page_key }}" aria-label="{{ titles[page_key][0] }} overview">
+    {% if page_key == 'products' %}
+      <div><span>Catalog</span><strong>{{ products|length }}</strong><small>product references</small></div>
+      <div><span>Workspace focus</span><strong>Identity</strong><small>SKU and product detail</small></div>
+      <div class="orbit-link"><a href="{{ url_for('inventory') }}">View stock ledger →</a></div>
+    {% elif page_key == 'warehouses' %}
+      <div><span>Network</span><strong>{{ warehouses|length }}</strong><small>registered warehouses</small></div>
+      <div><span>Storage map</span><strong>{{ locations|length }}</strong><small>known locations</small></div>
+      <div class="orbit-link"><a href="{{ url_for('inventory') }}">Open inventory by location →</a></div>
+    {% elif page_key == 'inventory' %}
+      <div><span>Ledger</span><strong>{{ inventory_records|length }}</strong><small>inventory records</small></div>
+      <div><span>History</span><strong>{{ movements|length }}</strong><small>stock movements</small></div>
+      <div class="orbit-link"><a href="{{ url_for('reports') }}">Review operational reports →</a></div>
+    {% elif page_key == 'suppliers' %}
+      <div><span>Directory</span><strong>{{ suppliers|length }}</strong><small>supplier relationships</small></div>
+      <div><span>Workspace focus</span><strong>Procurement</strong><small>contacts and partners</small></div>
+      <div class="orbit-link"><a href="{{ url_for('purchase_orders') }}">Open purchase orders →</a></div>
+    {% elif page_key == 'purchase_orders' %}
+      <div><span>Pipeline</span><strong>{{ purchase_orders|length }}</strong><small>purchase order records</small></div>
+      <div><span>Workflow</span><strong>Receiving</strong><small>approval to stock</small></div>
+      <div class="orbit-link"><a href="{{ url_for('inventory') }}">Open receiving ledger →</a></div>
+    {% elif page_key == 'customers' %}
+      <div><span>Directory</span><strong>{{ customers|length }}</strong><small>customer records</small></div>
+      <div><span>Workspace focus</span><strong>Sales</strong><small>customer operations</small></div>
+      <div class="orbit-link"><a href="{{ url_for('sales_orders') }}">View sales orders →</a></div>
+    {% elif page_key == 'sales_orders' %}
+      <div><span>Order book</span><strong>{{ orders|length }}</strong><small>sales order records</small></div>
+      <div><span>Workflow</span><strong>Fulfillment</strong><small>draft to confirmed</small></div>
+      <div class="orbit-link"><a href="{{ url_for('shipments') }}">Plan deliveries →</a></div>
+    {% elif page_key == 'shipments' %}
+      <div><span>Deliveries</span><strong>{{ deliveries|length }}</strong><small>delivery records</small></div>
+      <div><span>Transport</span><strong>{{ transports|length }}</strong><small>registered carriers</small></div>
+      <div class="orbit-link"><a href="{{ url_for('reports') }}">Review operations →</a></div>
+    {% elif page_key == 'finance' %}
+      <div><span>Register</span><strong>{{ invoices|length }}</strong><small>invoice records</small></div>
+      <div><span>Workspace focus</span><strong>Receivables</strong><small>issue and settle</small></div>
+      <div class="orbit-link"><a href="{{ url_for('reports') }}">Review summaries →</a></div>
+    {% elif page_key == 'reports' %}
+      <div><span>Inventory</span><strong>{{ inventory_summary.records }}</strong><small>records summarized</small></div>
+      <div><span>Movement history</span><strong>{{ inventory_summary.movements }}</strong><small>operational movements</small></div>
+      <div class="orbit-link"><a href="{{ url_for('inventory') }}">Return to inventory →</a></div>
+    {% elif page_key == 'notifications' %}
+      <div><span>Event feed</span><strong>{{ all_notifications|length }}</strong><small>runtime notifications</small></div>
+      <div><span>Priority</span><strong>{{ notification_count }}</strong><small>unread signals</small></div>
+      <div class="orbit-link"><a href="{{ url_for('index') }}">Return to control tower →</a></div>
+    {% else %}
+      <div><span>Interface</span><strong>Ready</strong><small>preferences available</small></div>
+      <div><span>Storage</span><strong>Runtime</strong><small>in-memory application</small></div>
+      <div class="orbit-link"><a href="{{ url_for('index') }}">Return to control tower →</a></div>
+    {% endif %}
+  </section>
+
+  {% if page_key == 'products' %}
+  <section class="module-split" aria-label="Product catalog workspace">
+    <article class="surface-panel form-panel">
+      <div class="panel-heading"><p class="panel-kicker">Catalog setup</p><h2 class="card-title">Add product</h2><p class="card-subtitle">Create a product record before stocking it.</p></div>
+      <div class="panel-body">
+        <form method="post" class="form-grid" autocomplete="off">
+          <div class="form-group"><label class="form-label" for="sku">SKU</label><input class="form-control" id="sku" name="sku" placeholder="SKU-1001…" spellcheck="false" required></div>
+          <div class="form-group"><label class="form-label" for="name">Name</label><input class="form-control" id="name" name="name" placeholder="Product name…" required></div>
+          <div class="form-group form-span-2"><label class="form-label" for="description">Description <span class="form-optional">Optional</span></label><input class="form-control" id="description" name="description" placeholder="Short specification…"></div>
+          <div class="form-actions form-span-2"><button class="btn btn-primary" type="submit">Create product</button></div>
+        </form>
+      </div>
+    </article>
+    <article class="table-card">
+      <div class="table-toolbar"><div><p class="panel-kicker">Current records</p><h2 class="card-title">Product catalog</h2></div><span class="record-count">{{ products|length }} records</span></div>
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead><tr><th>ID</th><th>Product details</th><th>Status</th><th class="text-right">Action</th></tr></thead>
+          <tbody>
+            {% for product in products %}
+            <tr>
+              <td class="mono text-xs">{{ product.product_id }}</td>
+              <td>
+                <form method="post" class="row-editor">
+                  <input type="hidden" name="action" value="edit">
+                  <input type="hidden" name="product_id" value="{{ product.product_id }}">
+                  <input class="form-control form-control-sm" name="sku" aria-label="SKU" value="{{ product.sku }}" spellcheck="false" required>
+                  <input class="form-control form-control-sm" name="name" aria-label="Product name" value="{{ product.name }}" required>
+                  <input class="form-control form-control-sm editor-description" name="description" aria-label="Description" value="{{ product.description }}">
+                  <button class="btn btn-secondary btn-sm" type="submit">Save</button>
+                </form>
+              </td>
+              <td>{{ status_badge('Active' if product.is_active else 'Inactive', 'success' if product.is_active else 'neutral') }}</td>
+              <td class="text-right">
+                <form method="post" onsubmit="return confirm('Delete this product?');">
+                  <input type="hidden" name="action" value="delete">
+                  <input type="hidden" name="product_id" value="{{ product.product_id }}">
+                  <button class="btn btn-danger btn-sm" type="submit">Delete</button>
+                </form>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="empty-cell">No products yet. Create the first product to begin.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </article>
+  </section>
+
+  {% elif page_key == 'warehouses' %}
+  <section class="module-split" aria-label="Warehouse setup">
+    <article class="surface-panel form-panel">
+      <div class="panel-heading"><p class="panel-kicker">Physical network</p><h2 class="card-title">Add warehouse</h2><p class="card-subtitle">A warehouse must exist before locations can be created.</p></div>
+      <div class="panel-body">
+        <form method="post" class="form-grid" autocomplete="off">
+          <div class="form-group"><label class="form-label" for="code">Code</label><input class="form-control" id="code" name="code" placeholder="WH-01…" spellcheck="false" required></div>
+          <div class="form-group"><label class="form-label" for="name">Name</label><input class="form-control" id="name" name="name" placeholder="Hub name…" required></div>
+          <div class="form-group form-span-2"><label class="form-label" for="address">Address <span class="form-optional">Optional</span></label><input class="form-control" id="address" name="address" placeholder="Street, city…"></div>
+          <div class="form-actions form-span-2"><button class="btn btn-primary" type="submit">Create warehouse</button></div>
+        </form>
+      </div>
+    </article>
+    <article class="surface-panel form-panel">
+      <div class="panel-heading"><p class="panel-kicker">Storage map</p><h2 class="card-title">Add storage location</h2><p class="card-subtitle">Locations are validated against an existing warehouse.</p></div>
+      <div class="panel-body">
+        <form method="post" class="form-grid" autocomplete="off">
+          <input type="hidden" name="action" value="location">
+          <div class="form-group form-span-2"><label class="form-label" for="warehouse_id">Warehouse</label><select class="form-select" id="warehouse_id" name="warehouse_id" required>{% for warehouse in warehouses %}<option value="{{ warehouse.warehouse_id }}">{{ warehouse.code }} · {{ warehouse.name }}</option>{% endfor %}</select></div>
+          <div class="form-group"><label class="form-label" for="location-code">Location code</label><input class="form-control" id="location-code" name="code" placeholder="A-01…" spellcheck="false" required></div>
+          <div class="form-group"><label class="form-label" for="location-description">Description <span class="form-optional">Optional</span></label><input class="form-control" id="location-description" name="description" placeholder="Zone or rack…"></div>
+          <div class="form-actions form-span-2"><button class="btn btn-secondary" type="submit">Create location</button></div>
+        </form>
+      </div>
+    </article>
+  </section>
+  <section class="module-split" aria-label="Warehouse and location records">
+    <article class="table-card">
+      <div class="table-toolbar"><div><p class="panel-kicker">Network</p><h2 class="card-title">Warehouses</h2></div><span class="record-count">{{ warehouses|length }}</span></div>
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead><tr><th>Code</th><th>Name</th><th>Address</th><th class="text-right">Action</th></tr></thead>
+          <tbody>
+            {% for warehouse in warehouses %}
+            <tr>
+              <td class="mono">{{ warehouse.code }}</td><td>{{ warehouse.name }}</td><td>{{ warehouse.address or '—' }}</td>
+              <td class="text-right"><form method="post" onsubmit="return confirm('Delete this warehouse?');"><input type="hidden" name="action" value="delete_warehouse"><input type="hidden" name="warehouse_id" value="{{ warehouse.warehouse_id }}"><button class="btn btn-danger btn-sm" type="submit">Delete</button></form></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="empty-cell">No warehouses yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </article>
+    <article class="table-card">
+      <div class="table-toolbar"><div><p class="panel-kicker">Storage map</p><h2 class="card-title">Storage locations</h2></div><span class="record-count">{{ locations|length }}</span></div>
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead><tr><th>Code</th><th>Warehouse</th><th>Description</th><th class="text-right">Action</th></tr></thead>
+          <tbody>
+            {% for location in locations %}
+            <tr>
+              <td class="mono">{{ location.code }}</td><td class="mono">WH-{{ '%02d'|format(location.warehouse_id) }}</td><td>{{ location.description or '—' }}</td>
+              <td class="text-right"><form method="post" onsubmit="return confirm('Delete this storage location?');"><input type="hidden" name="action" value="delete_location"><input type="hidden" name="location_id" value="{{ location.location_id }}"><button class="btn btn-danger btn-sm" type="submit">Delete</button></form></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="empty-cell">No storage locations yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </article>
+  </section>
+
+  {% elif page_key == 'inventory' %}
+  <section class="surface-panel">
+    <div class="panel-heading"><p class="panel-kicker">Validated operation</p><h2 class="card-title">Stock operation</h2><p class="card-subtitle">All mutations are validated by InventoryService before records change.</p></div>
+    <div class="panel-body">
+      <form method="post" class="form-grid" autocomplete="off">
+        <div class="form-group"><label class="form-label" for="action">Operation</label><select class="form-select" id="action" name="action"><option value="register">Register inventory</option><option value="receive">Receive</option><option value="dispatch">Dispatch</option><option value="transfer">Transfer</option><option value="adjust">Adjust (+/-)</option><option value="reserve">Reserve</option></select></div>
+        <div class="form-group"><label class="form-label" for="product_id">Product</label><select class="form-select" id="product_id" name="product_id" required>{% for product in products %}<option value="{{ product.product_id }}">{{ product.sku }} · {{ product.name }}</option>{% endfor %}</select></div>
+        <div class="form-group"><label class="form-label" for="location_id">Source / location</label><select class="form-select" id="location_id" name="location_id" required>{% for location in locations %}<option value="{{ location.location_id }}">{{ location.code }}</option>{% endfor %}</select></div>
+        <div class="form-group"><label class="form-label" for="destination_location_id">Transfer destination</label><select class="form-select" id="destination_location_id" name="destination_location_id">{% for location in locations %}<option value="{{ location.location_id }}">{{ location.code }}</option>{% endfor %}</select></div>
+        <div class="form-group"><label class="form-label" for="quantity">Quantity</label><input class="form-control" id="quantity" name="quantity" type="number" min="1" inputmode="numeric" required></div>
+        <div class="form-group"><label class="form-label" for="reference">Reference <span class="form-optional">Optional</span></label><input class="form-control" id="reference" name="reference" placeholder="GRN, SO, count…" spellcheck="false"></div>
+        <div class="form-group"><label class="form-label" for="reason">Adjustment reason <span class="form-optional">Optional</span></label><input class="form-control" id="reason" name="reason" placeholder="Cycle count correction…"></div>
+        <div class="form-actions"><button class="btn btn-primary" type="submit">Apply operation</button></div>
+      </form>
+    </div>
+  </section>
+  <section class="table-card">
+    <div class="table-toolbar">
+      <div><p class="panel-kicker">Stock ledger</p><h2 class="card-title">Inventory records</h2><p class="card-subtitle">Search by product or storage location ID.</p></div>
+      <form class="inline-search" method="get" role="search">
+        <label class="sr-only" for="inventory-search">Search inventory</label>
+        <input class="form-control form-control-sm" id="inventory-search" name="q" value="{{ request.args.get('q', '') }}" placeholder="Search ID…">
+        <button class="btn btn-secondary btn-sm" type="submit">Search</button>
+      </form>
+    </div>
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead><tr><th>Product</th><th>Location</th><th class="text-right">Physical</th><th class="text-right">Reserved</th><th class="text-right">Available</th></tr></thead>
+        <tbody>
+          {% for item in inventory_records %}
+          <tr>
+            <td class="mono">{{ item.product_id }}</td><td class="mono">{{ item.storage_location_id }}</td>
+            <td class="text-right tabular-nums">{{ item.quantity_on_hand }}</td>
+            <td class="text-right tabular-nums">{{ item.reserved_quantity }}</td>
+            <td class="text-right tabular-nums value-emphasis">{{ item.available_quantity }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" class="empty-cell">No inventory records yet. Register a product, warehouse, location, then stock.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <section class="module-split" aria-label="Inventory history">
+    <article class="table-card">
+      <div class="table-toolbar"><div><p class="panel-kicker">Audit trail</p><h2 class="card-title">Movement history</h2></div></div>
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead><tr><th>Type</th><th>Product</th><th class="text-right">Qty</th><th>From</th><th>To</th></tr></thead>
+          <tbody>
+            {% for movement in movements|reverse %}
+            <tr><td>{{ movement.movement_type.value|replace('_', ' ')|title }}</td><td class="mono">{{ movement.product_id }}</td><td class="text-right tabular-nums">{{ movement.quantity }}</td><td class="mono">{{ movement.source_location_id or '—' }}</td><td class="mono">{{ movement.destination_location_id or '—' }}</td></tr>
+            {% else %}
+            <tr><td colspan="5" class="empty-cell">No movements recorded.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </article>
+    <article class="table-card">
+      <div class="table-toolbar"><div><p class="panel-kicker">Allocation</p><h2 class="card-title">Reservations</h2></div></div>
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead><tr><th>Product</th><th>Location</th><th class="text-right">Qty</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for reservation in reservations %}
+            <tr><td class="mono">{{ reservation.product_id }}</td><td class="mono">{{ reservation.storage_location_id }}</td><td class="text-right tabular-nums">{{ reservation.quantity }}</td><td>{{ status_badge(reservation.status.value|title, 'info' if reservation.status.value == 'active' else 'neutral') }}</td></tr>
+            {% else %}
+            <tr><td colspan="4" class="empty-cell">No reservations recorded.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </article>
+  </section>
+
+  {% elif page_key == 'suppliers' %}
+  <section class="module-split" aria-label="Supplier workspace">
+    <article class="surface-panel form-panel">
+      <div class="panel-heading"><p class="panel-kicker">Procurement network</p><h2 class="card-title">Add supplier</h2><p class="card-subtitle">Keep contact details ready for purchase orders.</p></div>
+      <div class="panel-body">
+        <form method="post" class="form-grid" autocomplete="off">
+          <div class="form-group form-span-2"><label class="form-label" for="name">Name</label><input class="form-control" id="name" name="name" placeholder="Company name…" required></div>
+          <div class="form-group"><label class="form-label" for="email">Email</label><input class="form-control" id="email" name="email" type="email" autocomplete="email" spellcheck="false" placeholder="orders@supplier.com…"></div>
+          <div class="form-group"><label class="form-label" for="phone">Phone</label><input class="form-control" id="phone" name="phone" type="tel" autocomplete="tel" placeholder="+212 …"></div>
+          <div class="form-group form-span-2"><label class="form-label" for="address">Address <span class="form-optional">Optional</span></label><input class="form-control" id="address" name="address" autocomplete="street-address"></div>
+          <div class="form-actions form-span-2"><button class="btn btn-primary" type="submit">Create supplier</button></div>
+        </form>
+      </div>
+    </article>
+    <article class="table-card">
+      <div class="table-toolbar"><div><p class="panel-kicker">Current records</p><h2 class="card-title">Supplier directory</h2></div><span class="record-count">{{ suppliers|length }} records</span></div>
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead><tr><th>Supplier details</th><th class="text-right">Action</th></tr></thead>
+          <tbody>
+            {% for supplier in suppliers %}
+            <tr>
+              <td>
+                <form method="post" class="row-editor">
+                  <input type="hidden" name="action" value="edit">
+                  <input type="hidden" name="supplier_id" value="{{ supplier.supplier_id }}">
+                  <input class="form-control form-control-sm" name="name" aria-label="Supplier name" value="{{ supplier.name }}" required>
+                  <input class="form-control form-control-sm" name="email" aria-label="Supplier email" value="{{ supplier.email }}" spellcheck="false">
+                  <input class="form-control form-control-sm" name="phone" aria-label="Supplier phone" value="{{ supplier.phone }}">
+                  <button class="btn btn-secondary btn-sm" type="submit">Save</button>
+                </form>
+              </td>
+              <td class="text-right"><form method="post" onsubmit="return confirm('Delete this supplier?');"><input type="hidden" name="action" value="delete"><input type="hidden" name="supplier_id" value="{{ supplier.supplier_id }}"><button class="btn btn-danger btn-sm" type="submit">Delete</button></form></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="2" class="empty-cell">No suppliers yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </article>
+  </section>
+
+  {% elif page_key == 'purchase_orders' %}
+  <section class="surface-panel">
+    <div class="panel-heading"><p class="panel-kicker">Procurement workflow</p><h2 class="card-title">Create purchase order</h2><p class="card-subtitle">Draft orders move through submission, approval, and validated receiving.</p></div>
+    <div class="panel-body">
+      <form method="post" class="form-grid" autocomplete="off">
+        <input type="hidden" name="action" value="create">
+        <div class="form-group"><label class="form-label" for="po_number">PO number</label><input class="form-control" id="po_number" name="po_number" placeholder="PO-2026-001…" spellcheck="false" required></div>
+        <div class="form-group"><label class="form-label" for="supplier_id">Supplier</label><select class="form-select" id="supplier_id" name="supplier_id" required>{% for supplier in suppliers %}<option value="{{ supplier.supplier_id }}">{{ supplier.name }}</option>{% endfor %}</select></div>
+        <div class="form-group"><label class="form-label" for="warehouse_id">Receiving warehouse</label><select class="form-select" id="warehouse_id" name="warehouse_id" required>{% for warehouse in warehouses %}<option value="{{ warehouse.warehouse_id }}">{{ warehouse.code }} · {{ warehouse.name }}</option>{% endfor %}</select></div>
+        <div class="form-group"><label class="form-label" for="product_id">Product</label><select class="form-select" id="product_id" name="product_id" required>{% for product in products %}<option value="{{ product.product_id }}">{{ product.sku }} · {{ product.name }}</option>{% endfor %}</select></div>
+        <div class="form-group"><label class="form-label" for="quantity">Quantity</label><input class="form-control" id="quantity" name="quantity" type="number" min="1" inputmode="numeric" required></div>
+        <div class="form-group"><label class="form-label" for="unit_price">Unit price</label><input class="form-control" id="unit_price" name="unit_price" type="number" min="0" step="0.01" inputmode="decimal" value="0"></div>
+        <div class="form-actions form-span-2"><button class="btn btn-primary" type="submit">Create draft PO</button></div>
+      </form>
+    </div>
+  </section>
+  <section class="table-card">
+    <div class="table-toolbar"><div><p class="panel-kicker">Approval queue</p><h2 class="card-title">Purchase order pipeline</h2><p class="card-subtitle">Approval and receiving actions remain state-validated.</p></div></div>
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead><tr><th>PO</th><th>Supplier</th><th>Status</th><th class="text-right">Lines</th><th>Workflow</th></tr></thead>
+        <tbody>
+          {% for po in purchase_orders %}
+          <tr>
+            <td class="mono">{{ po.po_number }}</td>
+            <td class="mono">{{ po.supplier_id }}</td>
+            <td>{{ status_badge(po.status.value|replace('_', ' ')|title, 'success' if po.status.value == 'received' else 'warning' if po.status.value in ['draft','pending_approval'] else 'info') }}</td>
+            <td class="text-right tabular-nums">{{ po.lines|length }}</td>
+            <td>
+              <div class="row-actions">
+                {% if po.status.value == 'draft' %}
+                  <form method="post"><input type="hidden" name="action" value="submit"><input type="hidden" name="purchase_order_id" value="{{ po.purchase_order_id }}"><button class="btn btn-secondary btn-sm" type="submit">Submit</button></form>
+                {% elif po.status.value == 'pending_approval' %}
+                  <form method="post"><input type="hidden" name="action" value="approve"><input type="hidden" name="purchase_order_id" value="{{ po.purchase_order_id }}"><button class="btn btn-secondary btn-sm" type="submit">Approve</button></form>
+                {% elif po.status.value in ['approved','partially_received'] %}
+                  <form method="post" class="receiving-editor">
+                    <input type="hidden" name="action" value="receive">
+                    <input type="hidden" name="purchase_order_id" value="{{ po.purchase_order_id }}">
+                    <select name="line_id" class="form-select form-select-sm" aria-label="Purchase order line">{% for line in po.lines %}<option value="{{ line.line_id }}">Line {{ line.line_id }} · {{ line.remaining_quantity }} left</option>{% endfor %}</select>
+                    {% for slot in [1, 2, 3] %}
+                      <select name="location_id_{{ slot }}" class="form-select form-select-sm" aria-label="Receiving location {{ slot }}"><option value="">Location {{ slot }}</option>{% for location in locations %}<option value="{{ location.location_id }}">{{ location.code }}</option>{% endfor %}</select>
+                      <input name="quantity_{{ slot }}" class="form-control form-control-sm" type="number" min="1" inputmode="numeric" placeholder="Qty {{ slot }}" aria-label="Receiving quantity {{ slot }}">
+                    {% endfor %}
+                    <input name="reference" class="form-control form-control-sm" placeholder="Reference…" aria-label="Receiving reference" spellcheck="false">
+                    <button class="btn btn-primary btn-sm" type="submit">Receive split</button>
+                  </form>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" class="empty-cell">No purchase orders yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  {% elif page_key == 'customers' %}
+  <section class="module-split" aria-label="Customer workspace">
+    <article class="surface-panel form-panel">
+      <div class="panel-heading"><p class="panel-kicker">Customer operations</p><h2 class="card-title">Add customer</h2><p class="card-subtitle">Customer records can be used to create sales orders.</p></div>
+      <div class="panel-body">
+        <form method="post" class="form-grid" autocomplete="off">
+          <div class="form-group"><label class="form-label" for="first_name">First name</label><input class="form-control" id="first_name" name="first_name" autocomplete="given-name" required></div>
+          <div class="form-group"><label class="form-label" for="last_name">Last name</label><input class="form-control" id="last_name" name="last_name" autocomplete="family-name" required></div>
+          <div class="form-group"><label class="form-label" for="email">Email</label><input class="form-control" id="email" name="email" type="email" autocomplete="email" spellcheck="false" required></div>
+          <div class="form-group"><label class="form-label" for="phone">Phone</label><input class="form-control" id="phone" name="phone" type="tel" autocomplete="tel" required></div>
+          <div class="form-actions form-span-2"><button class="btn btn-primary" type="submit">Create customer</button></div>
+        </form>
+      </div>
+    </article>
+    <article class="table-card">
+      <div class="table-toolbar"><div><p class="panel-kicker">Current records</p><h2 class="card-title">Customer directory</h2></div><span class="record-count">{{ customers|length }} records</span></div>
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead><tr><th>Customer details</th><th class="text-right">Action</th></tr></thead>
+          <tbody>
+            {% for customer in customers %}
+            <tr>
+              <td>
+                <form method="post" class="row-editor">
+                  <input type="hidden" name="action" value="edit">
+                  <input type="hidden" name="customer_id" value="{{ customer.customer_id }}">
+                  <input class="form-control form-control-sm" name="first_name" aria-label="First name" value="{{ customer.first_name }}" required>
+                  <input class="form-control form-control-sm" name="last_name" aria-label="Last name" value="{{ customer.last_name }}" required>
+                  <input class="form-control form-control-sm" name="email" aria-label="Email" value="{{ customer.email }}" spellcheck="false" required>
+                  <input class="form-control form-control-sm" name="phone" aria-label="Phone" value="{{ customer.phone }}" required>
+                  <button class="btn btn-secondary btn-sm" type="submit">Save</button>
+                </form>
+              </td>
+              <td class="text-right"><form method="post" onsubmit="return confirm('Delete this customer?');"><input type="hidden" name="action" value="delete"><input type="hidden" name="customer_id" value="{{ customer.customer_id }}"><button class="btn btn-danger btn-sm" type="submit">Delete</button></form></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="2" class="empty-cell">No customers yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </article>
+  </section>
+
+  {% elif page_key == 'sales_orders' %}
+  <section class="surface-panel">
+    <div class="panel-heading"><p class="panel-kicker">Order intake</p><h2 class="card-title">Create sales order</h2><p class="card-subtitle">Create a draft order, then confirm it for downstream operations.</p></div>
+    <div class="panel-body">
+      <form method="post" class="form-grid" autocomplete="off">
+        <input type="hidden" name="action" value="create">
+        <div class="form-group"><label class="form-label" for="customer_id">Customer</label><select class="form-select" id="customer_id" name="customer_id" required>{% for customer in customers %}<option value="{{ customer.customer_id }}">{{ customer.full_name }}</option>{% endfor %}</select></div>
+        <div class="form-group"><label class="form-label" for="order_number">Order number <span class="form-optional">Optional</span></label><input class="form-control" id="order_number" name="order_number" placeholder="Auto-generated if blank…" spellcheck="false"></div>
+        <div class="form-group"><label class="form-label" for="product_id">Product</label><select class="form-select" id="product_id" name="product_id" required>{% for product in products %}<option value="{{ product.product_id }}">{{ product.sku }} · {{ product.name }}</option>{% endfor %}</select></div>
+        <div class="form-group"><label class="form-label" for="quantity">Quantity</label><input class="form-control" id="quantity" name="quantity" type="number" min="1" inputmode="numeric" required></div>
+        <div class="form-group"><label class="form-label" for="unit_price">Unit price</label><input class="form-control" id="unit_price" name="unit_price" type="number" min="0" step="0.01" inputmode="decimal" required></div>
+        <div class="form-actions"><button class="btn btn-primary" type="submit">Create order</button></div>
+      </form>
+    </div>
+  </section>
+  <section class="table-card">
+    <div class="table-toolbar"><div><p class="panel-kicker">Order book</p><h2 class="card-title">Sales orders</h2></div></div>
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead><tr><th>Order</th><th>Customer</th><th>Status</th><th class="text-right">Total</th><th class="text-right">Action</th></tr></thead>
+        <tbody>
+          {% for order in orders %}
+          <tr>
+            <td class="mono">{{ order.order_number }}</td><td>{{ order.customer.full_name }}</td>
+            <td>{{ status_badge(order.status.value|replace('_', ' ')|title, 'success' if order.status.value == 'delivered' else 'info') }}</td>
+            <td class="text-right tabular-nums">{{ order.total_amount }}</td>
+            <td class="text-right">{% if order.status.value == 'draft' %}<form method="post"><input type="hidden" name="action" value="confirm"><input type="hidden" name="order_id" value="{{ order.order_id }}"><button class="btn btn-secondary btn-sm" type="submit">Confirm</button></form>{% else %}—{% endif %}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" class="empty-cell">No sales orders yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  {% elif page_key == 'shipments' %}
+  <section class="module-split" aria-label="Delivery and transport setup">
+    <article class="surface-panel form-panel">
+      <div class="panel-heading"><p class="panel-kicker">Delivery planning</p><h2 class="card-title">Create delivery</h2><p class="card-subtitle">Link a delivery to an existing sales order.</p></div>
+      <div class="panel-body">
+        <form method="post" class="form-grid" autocomplete="off">
+          <input type="hidden" name="action" value="create">
+          <div class="form-group form-span-2"><label class="form-label" for="order_id">Sales order</label><select class="form-select" id="order_id" name="order_id" required>{% for order in orders %}<option value="{{ order.order_id }}">{{ order.order_number }}</option>{% endfor %}</select></div>
+          <div class="form-group form-span-2"><label class="form-label" for="destination">Destination</label><input class="form-control" id="destination" name="destination" autocomplete="street-address" placeholder="Port, hub, or address…" required></div>
+          <div class="form-actions form-span-2"><button class="btn btn-primary" type="submit">Create delivery</button></div>
+        </form>
+      </div>
+    </article>
+    <article class="surface-panel form-panel">
+      <div class="panel-heading"><p class="panel-kicker">Transport network</p><h2 class="card-title">Add transport</h2><p class="card-subtitle">Register a carrier before assigning deliveries.</p></div>
+      <div class="panel-body">
+        <form method="post" class="form-grid" autocomplete="off">
+          <input type="hidden" name="action" value="create_transport">
+          <div class="form-group"><label class="form-label" for="carrier">Carrier</label><input class="form-control" id="carrier" name="carrier" placeholder="Carrier name…" required></div>
+          <div class="form-group"><label class="form-label" for="vehicle_reference">Vehicle <span class="form-optional">Optional</span></label><input class="form-control" id="vehicle_reference" name="vehicle_reference" placeholder="TRK-01…" spellcheck="false"></div>
+          <div class="form-group form-span-2"><label class="form-label" for="driver_name">Driver <span class="form-optional">Optional</span></label><input class="form-control" id="driver_name" name="driver_name" autocomplete="name"></div>
+          <div class="form-actions form-span-2"><button class="btn btn-secondary" type="submit">Create transport</button></div>
+        </form>
+      </div>
+    </article>
+  </section>
+  <section class="table-card">
+    <div class="table-toolbar"><div><p class="panel-kicker">Freight tracking</p><h2 class="card-title">Delivery tracking</h2><p class="card-subtitle">Status-based tracking; live GPS coordinates are not stored.</p></div></div>
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead><tr><th>Delivery</th><th>Order</th><th>Destination</th><th>Status</th><th>Transport</th><th>Update</th></tr></thead>
+        <tbody>
+          {% for delivery in deliveries %}
+          <tr>
+            <td class="mono">{{ delivery.delivery_number }}</td><td class="mono">{{ delivery.order_id }}</td><td>{{ delivery.destination }}</td>
+            <td>{{ status_badge(delivery.status.value|replace('_', ' ')|title, 'success' if delivery.status.value == 'delivered' else 'warning' if delivery.status.value == 'delayed' else 'info') }}</td>
+            <td>
+              {% if delivery.transport_id %}<span class="mono">{{ delivery.transport_id }}</span>
+              {% else %}
+              <form method="post" class="compact-form">
+                <input type="hidden" name="action" value="assign"><input type="hidden" name="delivery_id" value="{{ delivery.delivery_id }}">
+                <label class="sr-only" for="transport-{{ delivery.delivery_id }}">Transport</label>
+                <select id="transport-{{ delivery.delivery_id }}" name="transport_id" class="form-select form-select-sm">{% for transport in transports %}<option value="{{ transport.transport_id }}">{{ transport.carrier }}</option>{% endfor %}</select>
+                <button class="btn btn-secondary btn-sm" type="submit">Assign</button>
+              </form>
+              {% endif %}
+            </td>
+            <td>
+              <form method="post" class="compact-form">
+                <input type="hidden" name="delivery_id" value="{{ delivery.delivery_id }}">
+                <label class="sr-only" for="status-{{ delivery.delivery_id }}">Delivery status</label>
+                <select id="status-{{ delivery.delivery_id }}" name="status" class="form-select form-select-sm">{% for status in delivery_statuses %}<option value="{{ status.value }}">{{ status.value|replace('_', ' ')|title }}</option>{% endfor %}</select>
+                <button class="btn btn-secondary btn-sm" type="submit">Save</button>
+              </form>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="6" class="empty-cell">No deliveries yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  {% elif page_key == 'finance' %}
+  <section class="surface-panel">
+    <div class="panel-heading"><p class="panel-kicker">Receivables</p><h2 class="card-title">Create invoice</h2><p class="card-subtitle">Create an invoice from a sales order and move it through its status lifecycle.</p></div>
+    <div class="panel-body">
+      <form method="post" class="form-grid" autocomplete="off">
+        <input type="hidden" name="action" value="create">
+        <div class="form-group"><label class="form-label" for="order_id">Sales order</label><select class="form-select" id="order_id" name="order_id" required>{% for order in orders %}<option value="{{ order.order_id }}">{{ order.order_number }}</option>{% endfor %}</select></div>
+        <div class="form-group"><label class="form-label" for="invoice_number">Invoice number</label><input class="form-control" id="invoice_number" name="invoice_number" placeholder="INV-2026-001…" spellcheck="false" required></div>
+        <div class="form-group"><label class="form-label" for="description">Line description</label><input class="form-control" id="description" name="description" required></div>
+        <div class="form-group"><label class="form-label" for="quantity">Quantity</label><input class="form-control" id="quantity" name="quantity" type="number" min="1" inputmode="numeric" required></div>
+        <div class="form-group"><label class="form-label" for="unit_price">Unit price</label><input class="form-control" id="unit_price" name="unit_price" type="number" min="0" step="0.01" inputmode="decimal" required></div>
+        <div class="form-actions"><button class="btn btn-primary" type="submit">Create invoice</button></div>
+      </form>
+    </div>
+  </section>
+  <section class="table-card">
+    <div class="table-toolbar"><div><p class="panel-kicker">Invoice register</p><h2 class="card-title">Invoices</h2></div></div>
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead><tr><th>Invoice</th><th>Order</th><th>Status</th><th class="text-right">Total</th><th class="text-right">Action</th></tr></thead>
+        <tbody>
+          {% for invoice in invoices %}
+          <tr>
+            <td class="mono">{{ invoice.invoice_number }}</td><td class="mono">{{ invoice.order_id }}</td>
+            <td>{{ status_badge(invoice.status.value|replace('_', ' ')|title, 'success' if invoice.status.value == 'paid' else 'warning' if invoice.status.value == 'overdue' else 'info') }}</td>
+            <td class="text-right tabular-nums">{{ invoice.calculate_total() }}</td>
+            <td class="text-right">
+              <div class="row-actions">
+                {% if invoice.status.value == 'draft' %}
+                  <form method="post"><input type="hidden" name="action" value="issue"><input type="hidden" name="invoice_id" value="{{ invoice.invoice_id }}"><button class="btn btn-secondary btn-sm" type="submit">Issue</button></form>
+                {% elif invoice.status.value in ['issued','partially_paid'] %}
+                  <form method="post"><input type="hidden" name="action" value="pay"><input type="hidden" name="invoice_id" value="{{ invoice.invoice_id }}"><button class="btn btn-primary btn-sm" type="submit">Mark paid</button></form>
+                {% else %}—{% endif %}
+              </div>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" class="empty-cell">No invoices yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  {% elif page_key == 'reports' %}
+  <section class="kpi-grid" aria-label="Inventory report summary">
+    {{ kpi_card('Inventory records', inventory_summary.records) }}
+    {{ kpi_card('Physical units', inventory_summary.physical) }}
+    {{ kpi_card('Reserved units', inventory_summary.reserved) }}
+    {{ kpi_card('Available units', inventory_summary.available) }}
+    {{ kpi_card('Stock movements', inventory_summary.movements) }}
+  </section>
+  <section class="module-split" aria-label="Operational reports">
+    <article class="surface-panel">
+      <div class="panel-heading"><p class="panel-kicker">Procurement</p><h2 class="card-title">Purchase order summary</h2></div>
+      <div class="panel-body">
+        <div class="progress-list">
+          {% for key, value in purchase_summary.items() %}
+          <div class="progress-item">
+            <div class="progress-meta"><span class="progress-name">{{ key|replace('_', ' ')|title }}</span><span class="progress-stat">{{ value }}</span></div>
+            <div class="progress-track"><div class="progress-fill is-info" style="width: {{ 100 if value else 0 }}%;"></div></div>
+          </div>
+          {% else %}
+          <p class="text-sm text-muted">No purchase order activity yet.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </article>
+    <article class="table-card">
+      <div class="table-toolbar"><div><p class="panel-kicker">Audit trail</p><h2 class="card-title">Recent movements</h2></div></div>
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead><tr><th>Type</th><th>Product</th><th class="text-right">Qty</th></tr></thead>
+          <tbody>
+            {% for movement in movements|reverse %}
+            <tr><td>{{ movement.movement_type.value|replace('_', ' ')|title }}</td><td class="mono">{{ movement.product_id }}</td><td class="text-right tabular-nums">{{ movement.quantity }}</td></tr>
+            {% else %}
+            <tr><td colspan="3" class="empty-cell">No operational movements yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </article>
+  </section>
+
+  {% elif page_key == 'notifications' %}
+  <section class="table-card">
+    <div class="table-toolbar"><div><p class="panel-kicker">Operational feed</p><h2 class="card-title">Notification center</h2><p class="card-subtitle">Runtime events; records reset when Flask restarts.</p></div><span class="record-count">{{ all_notifications|length }} records</span></div>
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead><tr><th>Title</th><th>Message</th><th>Level</th><th>Status</th><th class="text-right">Action</th></tr></thead>
+        <tbody>
+          {% for notification in all_notifications|reverse %}
+          <tr>
+            <td>{{ notification.title }}</td><td>{{ notification.message }}</td><td>{{ notification.level|title }}</td>
+            <td>{{ status_badge('Read' if notification.is_read else 'Unread', 'neutral' if notification.is_read else 'info') }}</td>
+            <td class="text-right">{% if not notification.is_read %}<form method="post"><input type="hidden" name="notification_id" value="{{ notification.notification_id }}"><button class="btn btn-secondary btn-sm" type="submit">Mark read</button></form>{% else %}—{% endif %}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" class="empty-cell">No notifications recorded.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  {% elif page_key == 'settings' %}
+  <section class="module-split" aria-label="Application settings">
+    <article class="surface-panel">
+      <div class="panel-heading"><p class="panel-kicker">Preferences</p><h2 class="card-title">Interface preferences</h2></div>
+      <div class="panel-body section-stack">
+        <p class="text-sm text-secondary" style="margin:0;">Choose the surface polarity for this browser. Selection persists locally across page reloads.</p>
+        <div class="form-actions">
+          <button class="btn btn-secondary btn-sm" type="button" data-set-theme="light" aria-pressed="true">Light mode</button>
+          <button class="btn btn-secondary btn-sm" type="button" data-set-theme="dark" aria-pressed="false">Dark mode</button>
+        </div>
+        <p class="text-xs text-muted" style="margin:0;">Sidebar collapse state is also persisted in local storage.</p>
+      </div>
+    </article>
+    <article class="surface-panel">
+      <div class="panel-heading"><p class="panel-kicker">Runtime</p><h2 class="card-title">Storage model</h2></div>
+      <div class="panel-body">
+        <p class="text-sm text-secondary" style="margin:0;">This MVP uses centralized in-memory storage. Records remain available while Flask is running and are cleared when the application restarts.</p>
+      </div>
+    </article>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
