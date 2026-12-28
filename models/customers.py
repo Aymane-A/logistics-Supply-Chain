@@ -31,10 +31,18 @@ class Address:
                 raise ValueError(f"{field_name} cannot be empty.")
 
     def update_address(self,
-                       street: Optional[str] = None,
-                       city: Optional[str] = None,
-                       postal_code: Optional[str] = None,
-                       country: Optional[str] = None,) -> None:
+                   street: Optional[str] = None,
+                   city: Optional[str] = None,
+                   postal_code: Optional[str] = None,
+                   country: Optional[str] = None) -> None:
+
+        old_values = (
+            self.street,
+            self.city,
+            self.postal_code,
+            self.country
+        )
+
         if street is not None:
             self.street = street
         if city is not None:
@@ -44,7 +52,16 @@ class Address:
         if country is not None:
             self.country = country
 
-        self.validate()  # Re-validate after updating fields
+        try:
+            self.validate()
+        except ValueError:
+            (
+                self.street,
+                self.city,
+                self.postal_code,
+                self.country
+            ) = old_values
+            raise
 
     def get_full_address(self) -> str:
         return (

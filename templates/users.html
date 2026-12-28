@@ -1,0 +1,57 @@
+
+{% extends "base.html" %}
+
+{% block title %}Users | LogiFlow{% endblock %}
+{% block page_heading %}Users Management{% endblock %}
+
+{% block content %}
+
+<div class="page-intro">
+    <h1>Users</h1>
+    <p>View the users registered in the system.</p>
+</div>
+
+<div class="section-card">
+    <div class="table-heading">
+        <h2>User List</h2>
+        <span>{{ users|length }} users</span>
+    </div>
+
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Full Name</th>
+                    <th>Email</th>
+                    <th>User Type</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for user in users %}
+                <tr>
+                    <td>{{ user.full_name }}</td>
+                    <td>{{ user.email }}</td>
+                    <td>{{ user.user_type }}</td>
+                    <td>
+                        {% if user.is_active %}
+                        <span class="badge-active">Active</span>
+                        {% else %}
+                        <span class="badge-inactive">Inactive</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="4" class="empty-state">
+                        No users registered yet.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,138 @@
+
+{% extends "base.html" %}
+
+{% block title %}Stock Movements | LogiFlow{% endblock %}
+{% block page_heading %}Stock Movements{% endblock %}
+
+{% block content %}
+
+<div class="page-intro">
+    <div>
+        <h2>Stock Movements</h2>
+        <p>Receive, issue and transfer inventory.</p>
+    </div>
+</div>
+
+{% if message %}
+<div class="alert success">{{ message }}</div>
+{% endif %}
+
+{% if error %}
+<div class="alert error">{{ error }}</div>
+{% endif %}
+
+<div class="section-card">
+    <h3>Receive Stock</h3>
+
+    <form method="POST" action="{{ url_for('receive_stock_page') }}"
+          class="form-grid">
+        <div class="form-group">
+            <label>Inventory ID</label>
+            <input type="number" name="inventory_id" min="1" required>
+        </div>
+
+        <div class="form-group">
+            <label>Quantity</label>
+            <input type="number" name="quantity" min="1" required>
+        </div>
+
+        <div class="form-actions">
+            <button class="btn-primary" type="submit">
+                Receive Stock
+            </button>
+        </div>
+    </form>
+</div>
+
+<div class="section-card">
+    <h3>Issue Stock</h3>
+
+    <form method="POST" action="{{ url_for('issue_stock_page') }}"
+          class="form-grid">
+        <div class="form-group">
+            <label>Inventory ID</label>
+            <input type="number" name="inventory_id" min="1" required>
+        </div>
+
+        <div class="form-group">
+            <label>Quantity</label>
+            <input type="number" name="quantity" min="1" required>
+        </div>
+
+        <div class="form-actions">
+            <button class="btn-primary" type="submit">
+                Issue Stock
+            </button>
+        </div>
+    </form>
+</div>
+
+<div class="section-card">
+    <h3>Transfer Stock</h3>
+
+    <form method="POST" action="{{ url_for('transfer_stock_page') }}"
+          class="form-grid">
+        <div class="form-group">
+            <label>Source Inventory ID</label>
+            <input type="number" name="source_id" min="1" required>
+        </div>
+
+        <div class="form-group">
+            <label>Destination Inventory ID</label>
+            <input type="number" name="destination_id" min="1" required>
+        </div>
+
+        <div class="form-group">
+            <label>Quantity</label>
+            <input type="number" name="quantity" min="1" required>
+        </div>
+
+        <div class="form-actions">
+            <button class="btn-primary" type="submit">
+                Transfer Stock
+            </button>
+        </div>
+    </form>
+</div>
+
+<div class="section-card">
+    <h3>Movement History</h3>
+
+    {% if movements %}
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Product ID</th>
+                    <th>Type</th>
+                    <th>Quantity</th>
+                    <th>Source</th>
+                    <th>Destination</th>
+                    <th>Date</th>
+                    <th>Description</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for movement in movements %}
+                <tr>
+                    <td>{{ movement.id }}</td>
+                    <td>{{ movement.product_id }}</td>
+                    <td>{{ movement.movement_type.value }}</td>
+                    <td>{{ movement.quantity }}</td>
+                    <td>{{ movement.source_location_id or "-" }}</td>
+                    <td>{{ movement.destination_location_id or "-" }}</td>
+                    <td>{{ movement.movement_date.strftime('%Y-%m-%d %H:%M') }}</td>
+                    <td>{{ movement.description }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p>No movements recorded.</p>
+    {% endif %}
+</div>
+
+{% endblock %}

@@ -53,8 +53,11 @@ class SalesOrderLine:
 
     def update_quantity(self, new_quantity: int) -> None:
         if new_quantity <= 0:
-            raise ValueError("Quantity must be a positive.")
-        
+            raise ValueError("Quantity must be positive.")
+
+        if self.discount > new_quantity * self.unit_price:
+            raise ValueError("Discount exceeds gross amount.")
+
         self.quantity = new_quantity
         self.calculate_subtotal()
 
@@ -143,13 +146,16 @@ class SalesOrder:
         if not isinstance(new_status, OrderStatus):
             raise ValueError("Invalid order status.")
 
-        if self.status == OrderStatus.CANCELLED:
-            raise ValueError("Cannot change status of a cancelled order.")
+        allowed_transitions = {
+            OrderStatus.CONFIRMED: OrderStatus.PROCESSING,
+            OrderStatus.PROCESSING: OrderStatus.SHIPPED,
+            OrderStatus.SHIPPED: OrderStatus.DELIVERED
+        }
 
-        if self.status in (
-            OrderStatus.DELIVERED,
-            OrderStatus.CANCELLED,
-        ):
-            raise ValueError("Finalized order cannot be updated.")
+        if self.status not in allowed_transitions:
+            raise ValueError("Order status cannot be updated.")
+
+        if allowed_transitions[self.status] != new_status:
+            raise ValueError("Invalid order status transition.")
 
         self.status = new_status

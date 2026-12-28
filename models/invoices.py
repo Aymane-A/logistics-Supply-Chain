@@ -41,7 +41,7 @@ class InvoiceLine:
 @dataclass
 class Invoice:
     invoice_id: int
-    invoice_number: int
+    invoice_number: str
     order_id: int 
     issue_date: date
     due_date: date
@@ -64,14 +64,17 @@ class Invoice:
             raise ValueError("Order ID must be positive.")
 
         if self.due_date < self.issue_date:
-            raise ValueError("Paud amount cannot be negative.")
+            raise ValueError("Due date cannot be before issue date.")
 
         if self.paid_amount < Decimal("0"):
             raise ValueError("Paid amount cannot be negative.")
 
+        if self.paid_amount > self.calculate_total():
+            raise ValueError("Paid amount cannot exceed invoice total.")
+
         line_ids = [line.line_id for line in self.lines]
         if len(line_ids) != len(set(line_ids)):
-            raise ValueError("Paid amount cannot exceed invoice total.")
+            raise ValueError("Duplicate invoice line IDs.")
 
     def calculate_total(self) -> Decimal:
         return sum(
@@ -87,7 +90,12 @@ class Invoice:
             raise ValueError("Invoice line already exists.")
 
         self.lines.append(line)
-        self.validate()
+
+        try:
+            self.validate()
+        except ValueError:
+            self.lines.remove(line)
+            raise
 
     def register_payment(self, amount: Decimal) -> None:
         if amount <= Decimal("0"):

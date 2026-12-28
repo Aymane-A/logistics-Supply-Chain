@@ -1,0 +1,98 @@
+
+{% extends "base.html" %}
+
+{% block title %}Products | LogiFlow{% endblock %}
+{% block page_heading %}Products Management{% endblock %}
+
+{% block content %}
+
+<div class="page-intro">
+    <h1>Products</h1>
+    <p>Manage your inventory products and their information.</p>
+</div>
+
+{% if message %}
+<div class="alert success">{{ message }}</div>
+{% endif %}
+
+{% if error %}
+<div class="alert error">{{ error }}</div>
+{% endif %}
+
+<div class="section-card">
+    <h2>Add New Product</h2>
+
+    <form method="POST" action="{{ url_for('products_page') }}" class="data-form">
+
+        <div class="form-grid">
+            <div class="form-group">
+                <label>SKU</label>
+                <input type="text" name="sku" placeholder="PRD-001" required>
+            </div>
+
+            <div class="form-group">
+                <label>Product Name</label>
+                <input type="text" name="name" placeholder="Laptop" required>
+            </div>
+
+            <div class="form-group">
+                <label>Price</label>
+                <input type="number" name="price" step="0.01" min="0" placeholder="5000" required>
+            </div>
+
+            <div class="form-group">
+                <label>Category</label>
+                <input type="text" name="category" placeholder="Electronics" required>
+            </div>
+        </div>
+
+        <button type="submit" class="primary-button">Add Product</button>
+    </form>
+</div>
+
+<div class="section-card">
+    <div class="table-heading">
+        <h2>Product List</h2>
+        <span>{{ products|length }} products</span>
+    </div>
+
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>SKU</th>
+                    <th>Product Name</th>
+                    <th>Category</th>
+                    <th>Price</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for product in products %}
+                <tr>
+                    <td>{{ product.sku }}</td>
+                    <td>{{ product.name }}</td>
+                    <td>{{ product.category.name }}</td>
+                    <td>{{ "%.2f"|format(product.price) }} MAD</td>
+                    <td>
+                        {% if product.is_active %}
+                        <span class="badge-active">Active</span>
+                        {% else %}
+                        <span class="badge-inactive">Inactive</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5" class="empty-state">
+                        No products registered yet.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock %}
