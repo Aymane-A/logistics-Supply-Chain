@@ -1,0 +1,255 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import status_badge %}
+{% block title %}Control Tower{% endblock %}
+{% block module_scripts %}<script type="module" src="{{ url_for('static', filename='js/globe.js') }}?v=marigold-earth-1"></script>{% endblock %}
+
+{% block content %}
+<div class="dashboard-shell">
+  <header class="dashboard-intro">
+    <div class="dashboard-title-lockup">
+      <img class="module-logo dashboard-logo" src="{{ url_for('static', filename='assets/icons/dashboard.svg') }}" alt="">
+      <div>
+        <p class="eyebrow">{{ current_date }} <span class="eyebrow-rule"></span> Live workspace</p>
+        <h1 class="display-title">Control Tower</h1>
+        <p class="intro-copy">Inventory, procurement, fulfillment, and freight operations across the current runtime.</p>
+      </div>
+    </div>
+    <div class="intro-actions">
+      <a class="btn btn-secondary" href="{{ url_for('inventory') }}">Receive or move stock</a>
+      <a class="btn btn-primary" href="{{ url_for('purchase_orders') }}">New purchase order</a>
+    </div>
+  </header>
+
+  <section class="command-hero" aria-label="Global logistics 3D visualization">
+    <div class="hero-copy">
+      <p class="eyebrow">Global corridor layer</p>
+      <h2>Freight movement across active hubs</h2>
+      <p>Interactive Earth globe with an autonomous wide-body cargo freighter flying curved great-circle corridors. Geographic routes are illustrative because shipment coordinates are not yet stored in the backend.</p>
+      <div class="hero-hub-list" aria-label="Illustrative network hubs">
+        <span class="hero-hub-chip">RTM</span>
+        <span class="hero-hub-chip">CAS</span>
+        <span class="hero-hub-chip">JFK</span>
+        <span class="hero-hub-chip">DXB</span>
+        <span class="hero-hub-chip">SIN</span>
+        <span class="hero-hub-chip">PVG</span>
+      </div>
+      <span class="hero-note">
+        <i class="hero-note-dot" aria-hidden="true"></i>
+        Illustrative route layer · operational totals below are live
+      </span>
+    </div>
+    <div class="globe-stage">
+      <div id="logisticsGlobe" role="img" tabindex="0" aria-describedby="globeDescription" aria-label="Interactive three-dimensional logistics globe with autonomous cargo aircraft"></div>
+      <div class="country-label-layer" id="countryLabelLayer" aria-hidden="true"></div>
+      <p id="globeDescription" class="sr-only">Interactive logistics globe showing illustrative hubs and corridors with an autonomous cargo aircraft. Drag or use arrow keys to rotate. Use Pause motion to stop animation.</p>
+      <div class="globe-fallback" id="globeFallback">Interactive 3D globe unavailable in this browser. All operational metrics remain available below.</div>
+      <div class="globe-hover-label" id="globeHoverLabel" role="status" aria-live="polite"></div>
+      <div class="globe-caption">
+        <span>Drag or use arrow keys to rotate</span>
+        <button class="globe-motion-toggle" id="globeMotionToggle" type="button" aria-pressed="false">Pause motion</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="metric-strip" aria-label="Operational indicators">
+    <article class="metric-item metric-lead">
+      <span class="metric-label">Physical inventory</span>
+      <strong class="metric-value">{{ dashboard.inventory_units }}</strong>
+      <span class="metric-note">{{ dashboard.inventory_available }} available units</span>
+    </article>
+    <article class="metric-item">
+      <span class="metric-label">Catalog</span>
+      <strong class="metric-value">{{ dashboard.sku_count }}</strong>
+      <span class="metric-note">active product references</span>
+    </article>
+    <article class="metric-item">
+      <span class="metric-label">Warehouses</span>
+      <strong class="metric-value">{{ dashboard.active_warehouses }}</strong>
+      <span class="metric-note">registered active hubs</span>
+    </article>
+    <article class="metric-item">
+      <span class="metric-label">Purchase orders</span>
+      <strong class="metric-value">{{ dashboard.purchase_orders }}</strong>
+      <span class="metric-note">current runtime records</span>
+    </article>
+    <article class="metric-item">
+      <span class="metric-label">Shipments</span>
+      <strong class="metric-value">{{ dashboard.active_shipments }}</strong>
+      <span class="metric-note">active delivery records</span>
+    </article>
+  </section>
+
+  <section class="dashboard-grid dashboard-grid-primary" aria-label="Stock flow and availability">
+    <article class="editorial-panel movement-panel">
+      <div class="panel-heading panel-heading-inline">
+        <div>
+          <p class="eyebrow">Flow analysis</p>
+          <h2 class="section-title">Stock movement</h2>
+          <p class="section-note">Inbound receptions and outbound dispatches over the last 7 days.</p>
+        </div>
+        <span class="panel-mark">07 days</span>
+      </div>
+      <div class="chart-key">
+        <span><i class="key-dot key-inbound" aria-hidden="true"></i>Inbound</span>
+        <span><i class="key-dot key-outbound" aria-hidden="true"></i>Outbound</span>
+      </div>
+      <div class="chart-svg-wrap" id="movementChartWrap">
+        <div class="chart-tooltip" id="movementTooltip" role="status" aria-live="polite"></div>
+        <svg class="chart-svg" viewBox="0 0 640 230" aria-label="Seven day stock movement chart">
+          <g stroke="var(--chart-grid)" stroke-dasharray="2 4" stroke-width="1">
+            <line x1="42" y1="20" x2="625" y2="20"/>
+            <line x1="42" y1="70" x2="625" y2="70"/>
+            <line x1="42" y1="120" x2="625" y2="120"/>
+            <line x1="42" y1="170" x2="625" y2="170"/>
+            <line x1="42" y1="200" x2="625" y2="200" stroke-dasharray="0"/>
+          </g>
+          <g fill="var(--text-muted)" font-size="11" font-family="var(--font-mono)" text-anchor="end">
+            <text x="34" y="24">4k</text>
+            <text x="34" y="74">3k</text>
+            <text x="34" y="124">2k</text>
+            <text x="34" y="174">1k</text>
+            <text x="34" y="204">0</text>
+          </g>
+          {% for label, in_h, out_h, tip in dashboard.movement_series %}
+            {% set gx = 67 + loop.index0 * 80 %}
+            <g class="chart-bar-group" data-chart-tip="{{ label }}: {{ tip }}">
+              <rect x="{{ gx }}" y="{{ 200 - in_h }}" width="20" height="{{ in_h }}" rx="2" fill="var(--chart-inbound)"/>
+              <rect x="{{ gx + 25 }}" y="{{ 200 - out_h }}" width="20" height="{{ out_h }}" rx="2" fill="var(--chart-outbound)"/>
+              <text x="{{ gx + 22 }}" y="220" fill="var(--text-muted)" font-size="11" text-anchor="middle">{{ label }}</text>
+            </g>
+          {% endfor %}
+        </svg>
+      </div>
+    </article>
+
+    <article class="editorial-panel side-panel">
+      <div class="panel-heading">
+        <p class="eyebrow">Inventory position</p>
+        <h2 class="section-title">Availability</h2>
+        <p class="section-note">Physical stock split between available and reserved quantities.</p>
+      </div>
+      <div class="availability-figure">
+        <strong>{{ dashboard.inventory_available }}</strong>
+        <span>available units</span>
+      </div>
+      <div class="segmented-bar" aria-label="Inventory availability ratio">
+        <div style="width: {{ (dashboard.inventory_available / dashboard.inventory_units * 100) if dashboard.inventory_units else 0 }}%; background: var(--color-accent);"></div>
+        <div style="width: {{ ((dashboard.inventory_units - dashboard.inventory_available) / dashboard.inventory_units * 100) if dashboard.inventory_units else 0 }}%; background: var(--chart-outbound);"></div>
+      </div>
+      <dl class="detail-list">
+        <div><dt>Physical</dt><dd>{{ dashboard.inventory_units }}</dd></div>
+        <div><dt>Reserved</dt><dd>{{ dashboard.inventory_units - dashboard.inventory_available }}</dd></div>
+        <div><dt>Movements</dt><dd>{{ dashboard.movement_count }}</dd></div>
+      </dl>
+      <a class="text-link" href="{{ url_for('inventory') }}">Open inventory ledger <span aria-hidden="true">→</span></a>
+    </article>
+  </section>
+
+  <section class="dashboard-grid dashboard-grid-secondary" aria-label="Procurement and warehouse overview">
+    <article class="editorial-panel procurement-panel">
+      <div class="panel-heading panel-heading-inline">
+        <div>
+          <p class="eyebrow">Procurement pulse</p>
+          <h2 class="section-title">Order status</h2>
+        </div>
+        <a class="text-link" href="{{ url_for('purchase_orders') }}">View all <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="status-ledger">
+        {% for key, value in dashboard.purchase_order_status.items() %}
+          <div class="status-line">
+            <div>
+              <span class="status-name">{{ key|replace('_', ' ')|title }}</span>
+              <span class="status-count">{{ value }} orders</span>
+            </div>
+            <div class="status-track">
+              <span class="status-fill {{ 'fill-success' if key == 'received' else 'fill-warning' if key in ['draft','pending_approval'] else 'fill-accent' }}"
+                    style="width: {{ (value / dashboard.purchase_orders * 100) if dashboard.purchase_orders else 0 }}%;"></span>
+            </div>
+          </div>
+        {% else %}
+          <p class="empty-copy">No purchase orders are recorded in this runtime.</p>
+        {% endfor %}
+      </div>
+    </article>
+
+    <article class="editorial-panel warehouse-panel">
+      <div class="panel-heading">
+        <p class="eyebrow">Network footprint</p>
+        <h2 class="section-title">Warehouse activity</h2>
+        <p class="section-note">Capacity thresholds are not configured, so utilization is shown as operational presence.</p>
+      </div>
+      <div class="warehouse-number">
+        <strong>{{ dashboard.active_warehouses }}</strong>
+        <span>active warehouses</span>
+      </div>
+      <div class="warehouse-rule"><span style="width: {{ 100 if dashboard.active_warehouses else 0 }}%;"></span></div>
+      <p class="section-note">{{ dashboard.inventory_units }} physical units currently registered across the store.</p>
+      <a class="text-link" href="{{ url_for('warehouses') }}">Manage network <span aria-hidden="true">→</span></a>
+    </article>
+  </section>
+
+  <section class="dashboard-grid dashboard-grid-activity" aria-label="Recent activity and alerts">
+    <article class="editorial-panel activity-panel">
+      <div class="panel-heading panel-heading-inline">
+        <div>
+          <p class="eyebrow">Latest records</p>
+          <h2 class="section-title">Stock activity</h2>
+        </div>
+        <a class="text-link" href="{{ url_for('inventory') }}">Inventory ledger <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="table-responsive">
+        <table class="data-table editorial-table" data-filterable>
+          <thead>
+            <tr>
+              <th>Movement</th>
+              <th>Product</th>
+              <th>Type</th>
+              <th class="text-right">Qty</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for movement in recent_movements|reverse %}
+              <tr>
+                <td class="mono text-xs">{{ movement.movement_id }}</td>
+                <td>Product {{ movement.product_id }}</td>
+                <td>{{ status_badge(movement.movement_type.value|replace('_',' ')|title, 'success' if movement.movement_type.value == 'receipt' else 'info' if movement.movement_type.value == 'dispatch' else 'neutral') }}</td>
+                <td class="text-right tabular-nums">{{ movement.quantity }}</td>
+              </tr>
+            {% else %}
+              <tr><td colspan="4" class="empty-cell">No stock movements in the current runtime.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    <article class="editorial-panel alerts-panel">
+      <div class="panel-heading panel-heading-inline">
+        <div>
+          <p class="eyebrow">Signal</p>
+          <h2 class="section-title">Alerts &amp; activity</h2>
+        </div>
+        <a class="text-link" href="{{ url_for('notifications') }}">Open center <span aria-hidden="true">→</span></a>
+      </div>
+      <ul class="activity-list">
+        {% for notification in recent_notifications|reverse %}
+          <li>
+            <span class="activity-bullet {{ 'bullet-warning' if notification.level == 'warning' else 'bullet-danger' if notification.level == 'error' else '' }}" aria-hidden="true"></span>
+            <div>
+              <strong>{{ notification.title }}</strong>
+              <p>{{ notification.message }}</p>
+            </div>
+          </li>
+        {% else %}
+          <li class="activity-empty">
+            <div>
+              <strong>No alerts recorded</strong>
+              <p>Operational notifications will appear here when created.</p>
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    </article>
+  </section>
+</div>
+{% endblock %}
